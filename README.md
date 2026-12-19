@@ -150,8 +150,9 @@ blackbox_exporter v0.24.0 to v0.25.0 gives the same result for the same vulnerab
 - `-record file`: run govulncheck and save its report, as above. `-govulncheck cmd` picks the govulncheck binary (`govulncheck` on `PATH` by default).
 - `-allow-unrecorded`: compare plain govulncheck output. A report cut exactly between two messages after the module findings then can't be detected (see Limits).
 - `-assume-complete`: accept a head report with no package-level or no symbol-level findings at all when the base has some for a module version the head still uses. Without it, that is refused, because it is what a scan stopped before its import or call analysis leaves.
+- Pass `-` as `base.json` or `head.json` to read that side from standard input, for example `govulndiff -fail - head.json < base.json`.
 
-Both reports can be plain or gzipped. Exit codes: 0 done, 1 with `-fail` when something is new, 2 when the reports can't be compared.
+Both reports can be plain or gzipped, and either side can be piped in with `-`. Exit codes: 0 done, 1 with `-fail` when something is new, 2 when the reports can't be compared.
 
 ## What it reports
 
@@ -168,7 +169,7 @@ A vulnerability is one govulncheck ID in one module. Standard library findings f
 
 Each of these exits 2 with nothing on standard output, for either report, with and without `-fail` and `-json`:
 
-- An empty file, a missing file, a directory, garbage, random bytes, NUL bytes, broken gzip, and gzip or JSON cut off at any point.
+- An empty report (a file or stdin), a missing file, a directory, garbage, random bytes, NUL bytes, broken gzip, and gzip or JSON cut off at any point.
 - govulncheck's text output, SARIF or OpenVEX, `go test -json` output, a build log, or govulncheck's error message.
 - A report without a config message first, without an SBOM (govulncheck stopped before loading the code, or is older than v1.1.4), or without govulncheck's "Checking the code against the vulnerabilities" step.
 - A report that lists a vulnerability affecting a required module version without the module finding govulncheck always writes for it. This catches reports cut while govulncheck was writing findings, and edited ones. `TestModuleFindingsMatchPrediction` checks the rule against every report in this repository.
