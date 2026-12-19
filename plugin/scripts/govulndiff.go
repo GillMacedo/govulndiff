@@ -152,9 +152,16 @@ func untrusted(format string, args ...any) error {
 	return &errUntrusted{fmt.Sprintf(format, args...)}
 }
 
-// load reads and checks one govulncheck JSON report.
+// load reads and checks one govulncheck JSON report. A name of "-" reads
+// that side from standard input, so a pipeline can feed a report in.
 func load(name string) (*report, error) {
-	data, err := os.ReadFile(name)
+	var data []byte
+	var err error
+	if name == "-" {
+		data, err = io.ReadAll(os.Stdin)
+	} else {
+		data, err = os.ReadFile(name)
+	}
 	if err != nil {
 		return nil, untrusted("can't read it: %v", err)
 	}
@@ -1057,6 +1064,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "usage: govulndiff [-fail] [-json] [-level called|imported|required] [-assume-complete] [-allow-unrecorded] base.json head.json")
+		fmt.Fprintln(stderr, "       use - for base.json or head.json to read that side from standard input")
 		fmt.Fprintln(stderr, "       govulndiff -record file.json [-govulncheck cmd] [--] [govulncheck arguments, such as ./...]")
 		fmt.Fprintln(stderr, "Compares two govulncheck -format json reports and lists what head reaches that base didn't.")
 		fmt.Fprintln(stderr, "Exit codes: 0 done, 1 with -fail when head has new findings, 2 when the reports can't be compared.")
@@ -1095,8 +1103,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 			}
 			continue
 		}
+		recordName := name
+		if name == "-" {
+			recordName = "report.json"
+		}
 		if !r.Recorded && !*allowUnrecorded {
-			problems = append(problems, fmt.Sprintf("%s %s: it wasn't written by govulndiff -record, so a govulncheck run that stopped between two messages can't be ruled out (its JSON has no end marker). Write it with: govulndiff -record %s ./... (or pass -allow-unrecorded to accept that risk)", label, name, name))
+			problems = append(problems, fmt.Sprintf("%s %s: it wasn't written by govulndiff -record, so a govulncheck run that stopped between two messages can't be ruled out (its JSON has no end marker). Write it with: govulndiff -record %s ./... (or pass -allow-unrecorded to accept that risk)", label, name, recordName))
 			continue
 		}
 		reports[i] = r

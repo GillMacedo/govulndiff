@@ -104,6 +104,23 @@ func runTool(t *testing.T, args ...string) runResult {
 	return runEnv(t, nil, args...)
 }
 
+// runStdin runs the tool with stdin piped in.
+func runStdin(t *testing.T, stdin []byte, args ...string) runResult {
+	t.Helper()
+	cmd := exec.Command(tool, args...)
+	cmd.Env = append([]string{}, baseEnv...)
+	cmd.Stdin = bytes.NewReader(stdin)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	if err := cmd.Run(); err != nil {
+		if ee, ok := err.(*exec.ExitError); ok {
+			return runResult{out.String(), errb.String(), ee.ExitCode()}
+		}
+		t.Fatalf("running govulndiff: %v", err)
+	}
+	return runResult{out.String(), errb.String(), 0}
+}
+
 // ---- an independent reading of the reports ----
 
 // readReport returns a report's JSON, gunzipped.
@@ -452,6 +469,38 @@ func TestRefusesBadInput(t *testing.T) {
 	mustRefuse(t, "missing file as base", missing, good["head"])
 	mustRefuse(t, "missing file as head", good["base"], missing)
 	mustRefuse(t, "directory as head", good["base"], t.TempDir())
+
+	// The same checks apply when a side is piped in with "-". Include the
+	// empty and cut cases explicitly, and the unrecorded one, whose missing
+	// end marker must be caught there too.
+	stdinCases := map[string][]byte{
+		"empty stdin": {},
+		"cut stdin":   parse[:len(parse)/2],
+		"cut gzip":    gz(parse)[:5000],
+		"unrecorded":  unrecorded,
+	}
+	for n, data := range stdinCases {
+		for _, flags := range [][]string{nil, {"-fail"}, {"-json"}} {
+			res := runStdin(t, data, append(append([]string{}, flags...), "-", good["head"])...)
+			if res.code != 2 || res.stdout != "" || !strings.Contains(res.stderr, "nothing was compared") {
+				t.Errorf("%s as base from stdin %v: exit %d, want 2 with nothing on stdout\nstderr: %s", n, flags, res.code, res.stderr)
+			}
+			res = runStdin(t, data, append(append([]string{}, flags...), good["base"], "-")...)
+			if res.code != 2 || res.stdout != "" || !strings.Contains(res.stderr, "nothing was compared") {
+				t.Errorf("%s as head from stdin %v: exit %d, want 2 with nothing on stdout\nstderr: %s", n, flags, res.code, res.stderr)
+			}
+		}
+	}
+
+	// A recorded report piped in with "-" is accepted on either side.
+	res := runStdin(t, readReport(t, reports+"escape.json.gz"), "-", good["head"])
+	if res.code != 0 || res.stdout == "" {
+		t.Errorf("base from stdin: exit %d, want 0\nstdout: %s\nstderr: %s", res.code, res.stdout, res.stderr)
+	}
+	res = runStdin(t, readReport(t, reports+"parse.json.gz"), good["base"], "-")
+	if res.code != 0 || res.stdout == "" {
+		t.Errorf("head from stdin: exit %d, want 0\nstdout: %s\nstderr: %s", res.code, res.stdout, res.stderr)
+	}
 }
 
 func TestRefusesMismatchedScans(t *testing.T) {

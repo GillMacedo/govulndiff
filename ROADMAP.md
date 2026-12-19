@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Next
+- Read one side of a comparison from standard input with `-`
 - A ready-made GitHub Actions workflow that records the base and head reports in one job, tested in Actions
 - A Markdown output for pull request comments and job summaries
 - A note on the "in both" list when the head calls a vulnerability from a new place, not only through a new vulnerable function
