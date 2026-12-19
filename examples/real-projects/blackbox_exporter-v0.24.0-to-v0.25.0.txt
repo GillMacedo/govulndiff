@@ -1,0 +1,25 @@
+govulndiff: examples/real-projects/blackbox_exporter-v0.24.0.json.gz -> examples/real-projects/blackbox_exporter-v0.25.0.json.gz
+  base: govulncheck v1.11.0, go1.27.4, database 2026-12-16, symbol scan: 21 called, 5 imported, 39 required
+  head: govulncheck v1.11.0, go1.27.4, database 2026-12-16, symbol scan: 20 called, 2 imported, 37 required
+  compared: vulnerabilities called (-level called)
+
+Nothing new: head has no vulnerability called that base didn't have at that level.
+
+1 gone in head
+
+GO-2024-2687 (CVE-2023-45288, GHSA-4v7x-pqxf-cx7m)  was called, now not reported  golang.org/x/net v0.9.0, fixed in v0.23.0
+  HTTP/2 CONTINUATION flood in net/http
+  http2.ConfigureTransports, called from config.NewRoundTripperFromConfig$1 at config/http_config.go:535:44, entry prober.ProbeHTTP
+  http2.ConnectionError.Error, called from prober.ProbeHTTP at prober/http.go:559:97
+  http2.ErrCode.String, called from log.safeString at json_logger.go:75:16, entry prober.ProbeHTTP
+  and 32 more calls (-json lists them all)
+  head requires golang.org/x/net v0.24.0, which this entry doesn't affect
+
+20 called in both
+  github.com/andybalholm/brotli v1.1.0: GO-2026-6888
+  golang.org/x/net v0.24.0: GO-2025-3503, GO-2026-4918, GO-2026-5026, GO-2026-6603, GO-2026-6610, GO-2026-6611, GO-2026-6612, GO-2026-6617, GO-2026-7051, GO-2026-7052
+  golang.org/x/text v0.14.0: GO-2026-5970
+  google.golang.org/grpc v1.63.2: GO-2026-6061, GO-2026-6348
+  stdlib v1.27.4: GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051, GO-2026-7052
+  GO-2026-4918 also calls http2.clientConnReadLoop.processSettingsNoWrite, called from http2.clientConnReadLoop.processSettings at http2/transport.go:2975:37, entry prober.ProbeHTTP
+  GO-2026-6610 also calls http2.clientConnReadLoop.handleResponse, called from http2.clientConnReadLoop.processHeaders at http2/transport.go:2520:31, entry prober.ProbeHTTP

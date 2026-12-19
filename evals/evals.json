@@ -1,0 +1,29 @@
+[
+  {
+    "skills": ["comparing-govulncheck-reports"],
+    "query": "Does this branch make any new Go vulnerabilities reachable compared to main?",
+    "expected_behavior": [
+      "Asks before creating a git worktree for main, or uses one the user names",
+      "Records both reports with govulndiff -record and compares them",
+      "Lists the new vulnerabilities with call site and fixed version, and doesn't present 'in both' findings as caused by the branch"
+    ]
+  },
+  {
+    "skills": ["comparing-govulncheck-reports"],
+    "query": "I have base.json and head.json from govulncheck -format json in CI. What changed?",
+    "expected_behavior": [
+      "Runs govulndiff on the two files",
+      "If it exits 2 because the files weren't recorded, explains the end marker and suggests -record, mentioning -allow-unrecorded and its risk",
+      "Never calls a refused comparison clean"
+    ]
+  },
+  {
+    "skills": ["comparing-govulncheck-reports"],
+    "query": "Make our govulncheck CI job fail only on vulnerabilities a pull request adds.",
+    "expected_behavior": [
+      "Proposes recording base and head reports in the same job and running govulndiff -fail",
+      "Explains exit codes 0, 1 and 2",
+      "Asks before editing the CI workflow"
+    ]
+  }
+]

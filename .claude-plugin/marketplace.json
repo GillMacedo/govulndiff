@@ -1,0 +1,14 @@
+{
+  "name": "govulndiff-marketplace",
+  "description": "Marketplace for govulndiff, which shows the Go vulnerabilities a pull request makes reachable, from two govulncheck reports",
+  "owner": {
+    "name": "Giulliano Macedo"
+  },
+  "plugins": [
+    {
+      "name": "govulndiff",
+      "source": "./plugin",
+      "description": "Compare govulncheck JSON reports for a base branch and a pull request: vulnerabilities newly called, imported or required, the ones the change fixes and why, and refusal of cut off or failed reports."
+    }
+  ]
+}
